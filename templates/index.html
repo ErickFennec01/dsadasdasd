@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Relatórios Dinâmicos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface-color: #1e293b;
+            --surface-hover: #334155;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .drag-drop-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .list-container {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .list-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sortable-list {
+            min-height: 200px;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            border-radius: 0.5rem;
+            background: rgba(15, 23, 42, 0.5);
+            padding: 1rem;
+        }
+
+        .sortable-item {
+            background: var(--surface-hover);
+            border: 1px solid var(--border-color);
+            margin-bottom: 0.75rem;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            font-weight: 500;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .sortable-item {
+            background: var(--surface-hover);
+            border: 1px solid var(--border-color);
+            margin-bottom: 0.75rem;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            cursor: move; /* Indica que pode ser arrastado */
+            display: flex;
+            align-items: center;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            user-select: none; /* Evita selecionar texto ao arrastar */
+        }
+
+        .sortable-item:active {
+            cursor: grabbing;
+            transform: scale(0.98);
+        }
+
+        .sortable-item:hover {
+            border-color: var(--primary);
+            background: rgba(59, 130, 246, 0.1);
+            transform: translateX(5px);
+        }
+
+        /* Destaque para itens na lista de selecionados */
+        #selected-list .sortable-item {
+            border-left: 4px solid var(--primary);
+        }
+
+        .sortable-ghost {
+            opacity: 0.2;
+            background: var(--primary) !important;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            margin-top: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        button {
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: white;
+            border: none;
+            padding: 1rem 2.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.39);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+        }
+        
+        button:disabled {
+            background: var(--surface-hover);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+            color: var(--text-muted);
+        }
+
+        .loader {
+            display: none;
+            text-align: center;
+            margin: 2rem 0;
+        }
+        
+        .loader-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: var(--primary);
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #report-output {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .report-section {
+            background: var(--surface-color);
+            border-radius: 1rem;
+            padding: 2rem;
+            animation: fadeIn 0.5s ease-out;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .report-section h2 {
+            margin-top: 0;
+            color: #38bdf8;
+            font-size: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: rgba(15, 23, 42, 0.5);
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+        }
+
+        tr:hover td {
+            background-color: rgba(255,255,255,0.02);
+        }
+        
+        .total-badge {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            display: inline-block;
+            font-weight: 600;
+            margin-bottom: 2rem;
+        }
+
+        /* ── Seletor de Datas ── */
+        .date-picker-card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1.5rem 2rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: flex-end;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .date-picker-card label {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .date-picker-card input[type="date"] {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            color: var(--text-main);
+            padding: 0.6rem 1rem;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+
+        .date-picker-card input[type="date"]:focus {
+            border-color: var(--primary);
+        }
+
+        .date-hint {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        .date-error {
+            color: #f87171;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-top: 0.25rem;
+            min-height: 1.2em;
+            display: none;
+        }
+
+        .date-error.visible {
+            display: block;
+        }
+
+        .error-banner {
+            background: rgba(248, 113, 113, 0.15);
+            border: 1px solid rgba(248, 113, 113, 0.4);
+            color: #fca5a5;
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+            font-weight: 500;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Painel de Relatórios</h1>
+            <p class="subtitle">Arraste os módulos desejados para a área de geração para criar uma visualização customizada.</p>
+        </header>
+
+        <div class="drag-drop-area">
+            <div class="list-container">
+                <div class="list-title">Visões Disponíveis</div>
+                <ul id="available-list" class="sortable-list">
+                    <li class="sortable-item" data-id="top_agentes">
+                        <span>🏆 Top Agentes</span>
+                    </li>
+                    <li class="sortable-item" data-id="status">
+                        <span>📋 Volume por Status</span>
+                    </li>
+                    <li class="sortable-item" data-id="servicos">
+                        <span>🛠️ Volume por Serviço</span>
+                    </li>
+                    <li class="sortable-item" data-id="integracoes">
+                        <span>🔌 Canais de Integração</span>
+                    </li>
+                    <li class="sortable-item" data-id="humores">
+                        <span>😊 Humor do Contato</span>
+                    </li>
+                    <li class="sortable-item" data-id="tipos">
+                        <span>🤖 Tipo de Atendimento</span>
+                    </li>
+                    <li class="sortable-item" data-id="contas">
+                        <span>🏢 Volume por Conta</span>
+                    </li>
+                    <li class="sortable-item" data-id="contatos">
+                        <span>👤 Top 20 Contatos</span>
+                    </li>
+                    <li class="sortable-item" data-id="raw_data">
+                        <span>📄 Dados Brutos (Tabela)</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="list-container">
+                <div class="list-title">Módulos a Gerar (Ordene como quiser)</div>
+                <ul id="selected-list" class="sortable-list">
+                    <!-- Usuário arrasta para cá -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- ── Seletor de datas com limite de 7 dias ── -->
+        <div class="date-picker-card">
+            <label>
+                📅 Data Inicial
+                <input type="date" id="data-inicial" onchange="onDateChange()">
+            </label>
+            <label>
+                📅 Data Final
+                <input type="date" id="data-final" onchange="onDateChange()">
+            </label>
+            <div>
+                <span class="date-hint">Máximo: 7 dias de intervalo</span>
+                <p id="date-error" class="date-error">⚠ Intervalo máximo de 7 dias ultrapassado.</p>
+            </div>
+        </div>
+
+        <div id="error-banner" class="error-banner"></div>
+
+        <div class="actions">
+            <button id="btn-generate" onclick="generateReport()">Gerar Relatório Personalizado</button>
+        </div>
+
+        <div id="loader" class="loader">
+            <div class="loader-spinner"></div>
+            <p style="color: var(--text-muted); margin-top: 1rem;">Consultando API e Processando Dados...</p>
+        </div>
+
+        <div id="total-container"></div>
+        <div id="report-output">
+            <!-- Relatórios vão aparecer aqui -->
+        </div>
+
+    </div>
+
+    <script>
+        // Inicializa o Drag and Drop
+        new Sortable(document.getElementById('available-list'), {
+            group: 'shared',
+            animation: 150,
+            ghostClass: 'sortable-ghost'
+        });
+
+        new Sortable(document.getElementById('selected-list'), {
+            group: 'shared',
+            animation: 150
+        });
+
+        // Adiciona funcionalidade de CLIQUE para mover (além do Drag)
+        document.addEventListener('click', function(e) {
+            const item = e.target.closest('.sortable-item');
+            if (!item) return;
+
+            const availableList = document.getElementById('available-list');
+            const selectedList = document.getElementById('selected-list');
+
+            if (item.parentElement === availableList) {
+                selectedList.appendChild(item);
+            } else if (item.parentElement === selectedList) {
+                availableList.appendChild(item);
+            }
+        });
+
+        // Define datas padrão: últimos 7 dias
+        (function setDefaultDates() {
+            const today = new Date();
+            const sevenDaysAgo = new Date();
+            sevenDaysAgo.setDate(today.getDate() - 7);
+            const fmt = d => d.toISOString().split('T')[0];
+            document.getElementById('data-inicial').value = fmt(sevenDaysAgo);
+            document.getElementById('data-final').value = fmt(today);
+            // Max date = hoje
+            document.getElementById('data-inicial').max = fmt(today);
+            document.getElementById('data-final').max = fmt(today);
+        })();
+
+        function onDateChange() {
+            const inicio = document.getElementById('data-inicial').value;
+            const fim = document.getElementById('data-final').value;
+            const errEl = document.getElementById('date-error');
+            const btn = document.getElementById('btn-generate');
+
+            if (!inicio || !fim) { errEl.classList.remove('visible'); return; }
+
+            const diffDias = (new Date(fim) - new Date(inicio)) / (1000 * 60 * 60 * 24);
+
+            if (new Date(fim) < new Date(inicio)) {
+                errEl.textContent = '⚠ A data final não pode ser anterior à data inicial.';
+                errEl.classList.add('visible');
+                btn.disabled = true;
+            } else if (diffDias > 7) {
+                errEl.textContent = `⚠ Intervalo de ${Math.round(diffDias)} dias ultrapassa o limite de 7 dias.`;
+                errEl.classList.add('visible');
+                btn.disabled = true;
+            } else {
+                errEl.classList.remove('visible');
+                btn.disabled = false;
+            }
+        }
+
+        async function generateReport() {
+            const selectedList = document.getElementById('selected-list');
+            const items = selectedList.querySelectorAll('.sortable-item');
+            const errorBanner = document.getElementById('error-banner');
+
+            if (items.length === 0) {
+                errorBanner.textContent = "⚠ Por favor, arraste pelo menos um módulo para a área 'Módulos a Gerar'.";
+                errorBanner.style.display = 'block';
+                return;
+            }
+
+            const dataInicial = document.getElementById('data-inicial').value;
+            const dataFinal = document.getElementById('data-final').value;
+
+            if (!dataInicial || !dataFinal) {
+                errorBanner.textContent = "⚠ Por favor, preencha as datas de início e fim.";
+                errorBanner.style.display = 'block';
+                return;
+            }
+
+            const modulesToGenerate = Array.from(items).map(item => item.getAttribute('data-id'));
+
+            // UI States
+            document.getElementById('btn-generate').disabled = true;
+            document.getElementById('loader').style.display = 'block';
+            document.getElementById('report-output').innerHTML = '';
+            document.getElementById('total-container').innerHTML = '';
+            errorBanner.style.display = 'none';
+
+            try {
+                const url = `/api/dados?data_inicial=${dataInicial}&data_final=${dataFinal}`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (!response.ok || data.erro) {
+                    errorBanner.textContent = '⚠ ' + (data.erro || 'Erro desconhecido.');
+                    errorBanner.style.display = 'block';
+                    return;
+                }
+
+                // Total + Período
+                document.getElementById('total-container').innerHTML = `
+                    <div style="text-align: center; margin-bottom: 1.5rem;">
+                        <span class="total-badge">📊 ${data.total} atendimentos analisados</span>
+                        <span class="total-badge" style="background: rgba(129,140,248,0.2); color: #a5b4fc; margin-left: 0.75rem;">📅 Período: ${data.periodo}</span>
+                    </div>
+                `;
+
+                // Renderiza na ordem escolhida!
+                modulesToGenerate.forEach(mod => {
+                    switch(mod) {
+                        case 'top_agentes':
+                            renderTable("🏆 Top Agentes", ["Agente", "Atendimentos"], data.top_agentes);
+                            break;
+                        case 'status':
+                            renderTable("📋 Volume por Status", ["Status", "Quantidade"], data.status);
+                            break;
+                        case 'servicos':
+                            renderTable("🛠️ Volume por Serviço", ["Serviço", "Quantidade"], data.servicos);
+                            break;
+                        case 'integracoes':
+                            renderTable("🔌 Canais de Integração", ["Canal", "Quantidade"], data.integracoes);
+                            break;
+                        case 'humores':
+                            renderTable("😊 Humor do Contato", ["Humor", "Quantidade"], data.humores);
+                            break;
+                        case 'tipos':
+                            renderTable("🤖 Tipo de Atendimento", ["Tipo", "Quantidade"], data.tipos);
+                            break;
+                        case 'contas':
+                            renderTable("🏢 Volume por Conta", ["Conta", "Quantidade"], data.contas);
+                            break;
+                        case 'contatos':
+                            renderTable("👤 Principais Contatos (Top 20)", ["Contato", "Atendimentos"], data.contatos);
+                            break;
+                        case 'raw_data':
+                            renderRawDataTable("📄 Dados Brutos Detalhados", data.raw_data);
+                            break;
+                    }
+                });
+
+            } catch (error) {
+                console.error("Erro:", error);
+                errorBanner.textContent = '⚠ Houve um erro de conexão ao gerar o relatório.';
+                errorBanner.style.display = 'block';
+            } finally {
+                document.getElementById('btn-generate').disabled = false;
+                document.getElementById('loader').style.display = 'none';
+            }
+        }
+
+        function renderRawDataTable(title, rows) {
+            const output = document.getElementById('report-output');
+            const section = document.createElement('div');
+            section.className = 'report-section';
+            section.style.overflowX = 'auto'; // Permitir scroll horizontal se necessário
+
+            const headers = ["ID", "Protocolo", "Data", "Contato", "Agente", "Status", "Serviço", "Duração"];
+            
+            let tableHTML = `
+                <h2>${title}</h2>
+                <table style="white-space: nowrap;">
+                    <thead>
+                        <tr>
+                            ${headers.map(h => `<th>${h}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            rows.slice(0, 50).forEach(row => { // Limitar a 50 linhas para performance
+                tableHTML += `
+                    <tr>
+                        <td style="color: var(--text-muted); font-size: 0.8rem;">${row.id_atendimento}</td>
+                        <td>${row.protocolo}</td>
+                        <td>${row.data_entrada}</td>
+                        <td style="font-weight: 500;">${row.contato}</td>
+                        <td>${row.agente}</td>
+                        <td><span style="font-size: 0.8rem; padding: 0.2rem 0.5rem; background: rgba(255,255,255,0.05); border-radius: 4px;">${row.status}</span></td>
+                        <td>${row.servico || '---'}</td>
+                        <td>${row.tempo_atendimento}</td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `
+                    </tbody>
+                </table>
+                ${rows.length > 50 ? `<p style="color: var(--text-muted); font-size: 0.8rem; margin-top: 1rem;">* Exibindo apenas as primeiras 50 de ${rows.length} total de linhas.</p>` : ''}
+            `;
+            
+            section.innerHTML = tableHTML;
+            output.appendChild(section);
+        }
+
+        function renderTable(title, headers, rows) {
+            const output = document.getElementById('report-output');
+            
+            const section = document.createElement('div');
+            section.className = 'report-section';
+            
+            let tableHTML = `
+                <h2>${title}</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            ${headers.map(h => `<th>${h}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            rows.forEach(row => {
+                tableHTML += `
+                    <tr>
+                        <td>${row.nome}</td>
+                        <td>${row.quantidade}</td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `
+                    </tbody>
+                </table>
+            `;
+            
+            section.innerHTML = tableHTML;
+            output.appendChild(section);
+        }
+    </script>
+</body>
+</html>

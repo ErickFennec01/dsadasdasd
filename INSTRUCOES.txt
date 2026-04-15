@@ -1,0 +1,81 @@
+============================================================
+       PAINEL DE RELATÓRIOS DINÂMICOS - SEBRATEL API
+============================================================
+
+Este projeto é uma ferramenta web interativa para consumo, 
+processamento e visualização de dados analíticos da API 
+Sebratel. Ele permite gerar relatórios personalizados 
+usando uma interface intuitiva de arraste e solte.
+
+---
+1. PRÉ-REQUISITOS
+---
+- Python 3.8 ou superior instalado.
+- Acesso à internet para consumir a API e carregar bibliotecas CDN.
+
+---
+2. INSTALAÇÃO
+---
+1. Clone este repositório ou baixe os arquivos.
+2. Abra o terminal na pasta do projeto.
+3. Instale as dependências necessárias:
+   pip install -r requirements.txt
+
+---
+3. CONFIGURAÇÃO (.env)
+---
+Crie ou edite o arquivo chamado `.env` na raiz do projeto e 
+adicione suas credenciais:
+
+LOGIN=seu_email@exemplo.com
+CHAVE=sua_chave_da_api
+
+---
+4. COMO EXECUTAR
+---
+1. No terminal, dentro da pasta do projeto, execute:
+   python app.py
+
+2. O servidor iniciará em modo de desenvolvimento.
+3. Abra o seu navegador e acesse o endereço:
+   http://localhost:5000
+
+---
+5. FUNCIONALIDADES DO DASHBOARD
+---
+- SELEÇÃO DE MÓDULOS: Você pode ARRASTAR ou CLICAR nos nomes 
+  das métricas na lista da esquerda para adicioná-las ao seu 
+  relatório. A ordem em que você colocar os itens será a 
+  ordem de exibição dos resultados.
+- LIMITE DE DATAS: Por segurança e performance, o sistema 
+  permite consultas de no máximo 7 dias de intervalo.
+- LÓGICA DE FALLBACK (DADOS LIMPOS):
+    * Se o nome do Contato estiver vazio, o sistema tenta 
+      identificá-lo pelo CPF. Se não houver CPF, usa o Telefone.
+    * Se o Agente for vazio (atendimento por bot), exibe 
+      automaticamente "Automático" ou o tipo do atendimento.
+- DADOS BRUTOS: Módulo para visualizar a tabela detalhada 
+  dos atendimentos (limitado às primeiras 50 linhas para 
+  rapidez de interface).
+
+---
+6. TESTES AUTOMATIZADOS
+---
+O projeto inclui um script de testes para validar o backend:
+   python test_app.py
+
+Isso garantirá que as regras de negócio (como o limite de 
+7 dias e a autenticação) estejam funcionando corretamente.
+
+---
+7. ESTRUTURA DE ARQUIVOS
+---
+- app.py: Servidor Flask e rotas da API interna.
+- main.py: Lógica central de autenticação e consumo da API externa.
+- test_app.py: Testes unitários do sistema.
+- templates/index.html: Interface visual (HTML/CSS/JS).
+- requirements.txt: Lista de bibliotecas Python.
+- .env: Credenciais de acesso (não enviar para o GitHub!).
+
+============================================================
+Desenvolvido como solução técnica para gestão de atendimentos.
